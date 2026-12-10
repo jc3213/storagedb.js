@@ -4,11 +4,11 @@ const StorageDB = (() => {
 
     function transaction(callback) {
         return new Promise((resolve, reject) => {
-            let tx = db.transaction('storage', 'readwrite');
-            let store = tx.objectStore('storage');
+            let transaction = db.transaction('storage', 'readwrite');
+            let store = transaction.objectStore('storage');
             let request = callback(store);
 
-            tx.oncomplete = () => {
+            transaction.oncomplete = () => {
                 if (Array.isArray(request)) {
                     let result = [];
 
@@ -22,11 +22,13 @@ const StorageDB = (() => {
                 }
             };
 
-            tx.onerror = tx.onabort = () => {
-                if (request.error) {
+            transaction.onerror = transaction.onabort = () => {
+                if (Array.isArray(request)) {
+                    reject(request[0].error);
+                } else if (request) {
                     reject(request.error)
                 } else {
-                    reject(tx.error);
+                    reject(transaction.error);
                 }
             };
         });
@@ -53,7 +55,10 @@ const StorageDB = (() => {
                     };
 
                     let init = await transaction((store) => {
-                        return [ store.getAllKeys(), store.getAll() ];
+                        return [
+                            store.getAllKeys(),
+                            store.getAll()
+                        ];
                     });
 
                     let keys = init[0];
