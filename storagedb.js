@@ -1,33 +1,29 @@
 const StorageDB = (() => {
     let storage = new Map();
-    let db;
+    let db = null;
 
     function transaction(callback) {
         return new Promise((resolve, reject) => {
             let tx = db.transaction('storage', 'readwrite');
             let store = tx.objectStore('storage');
-            let request;
+            let request = callback(store);
 
-            try {
-                request = callback(store);
-            } catch (error) {
-                tx.abort();
-                reject(error);
-                return;
-            }
+            tx.oncomplete = () => {
+                if (Array.isArray(request)) {
+                    let result = [];
 
-            let result;
+                    for (let i = 0, l = request.length; i < l; i++) {
+                        result[i] = request[i].result;
+                    }
 
-            if (request) {
-                request.onsuccess = () => {
-                    result = request.result;
-                };
-            }
-
-            tx.oncomplete = () => resolve(result);
+                    resolve(result);
+                } else {
+                    resolve(request.result);
+                }
+            };
 
             tx.onerror = tx.onabort = () => {
-                if (request && request.error) {
+                if (request.error) {
                     reject(request.error)
                 } else {
                     reject(tx.error);
@@ -42,7 +38,7 @@ const StorageDB = (() => {
                 let request = indexedDB.open('__StorageDB__', 1);
 
                 request.onupgradeneeded = () => {
-                    request.result.createObjectStore('storage', { keyPath: 'key' });
+                    request.result.createObjectStore('storage');
                 };
 
                 request.onerror = () => {
@@ -56,13 +52,15 @@ const StorageDB = (() => {
                         db.close();
                     };
 
-                    let entries = await transaction((store) => {
-                        return store.getAll();
+                    let init = await transaction((store) => {
+                        return [ store.getAllKeys(), store.getAll() ];
                     });
 
-                    for (let i = 0, l = entries.length; i < l; i++) {
-                        let entry = entries[i];
-                        storage.set(entry.key, entry.value);
+                    let keys = init[0];
+                    let values = init[1];
+
+                    for (let i = 0, l = keys.length; i < l; i++) {
+                        storage.set(keys[i], values[i]);
                     }
 
                     resolve(db);
@@ -72,6 +70,11 @@ const StorageDB = (() => {
 
         close() {
             return new Promise((resolve, reject) => {
+                if (db) {
+                    db.close();
+                    db = null;
+                }
+
                 let request = indexedDB.deleteDatabase('__StorageDB__');
 
                 request.onsuccess = () => {
@@ -91,7 +94,7 @@ const StorageDB = (() => {
 
         async set(key, value) {
             await transaction((store) => {
-                store.put({ key, value });
+                return store.put(value, key);
             });
 
             storage.set(key, value);
@@ -105,7 +108,7 @@ const StorageDB = (() => {
 
         async delete(key) {
             await transaction((store) => {
-                store.delete(key);
+                return store.delete(key);
             });
 
             storage.delete(key);
@@ -126,14 +129,14 @@ const StorageDB = (() => {
         },
 
         forEach(callback) {
-            storage.forEach((value, key) => {
-                callback(key, value, storage);
-            });
+            for (let entries of storage) {
+                callback({ key: entries[0], value: entries[1] });
+            }
         },
 
         async clear() {
             await transaction((store) => {
-                store.clear();
+                return store.clear();
             });
 
             storage.clear();
