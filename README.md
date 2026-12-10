@@ -1,4 +1,4 @@
-# storage.js
+# storagedb.js
 
 ### Download
 [Latest](//jc3213.github.io/storagedb.js/storagedb.js)
@@ -11,11 +11,6 @@
 ### TamperMonkey
 ```javascript
 // @require https://jc3213.github.io/storagedb.js/storagedb.js
-```
-
-## Syntax
-```javascript
-let storage = new StorageDB();
 ```
 
 ## Method
@@ -40,17 +35,17 @@ let storage = new StorageDB();
 
 ### open
 ```javascript
-await storage.open();
+await StorageDB.open();
 ```
 
 ### close
 ```javascript
-await storage.close();
+await StorageDB.close();
 ```
 
 ### set
 ```javascript
-await storage.set(key, value);
+await StorageDB.set(key, value);
 ```
 - key
     - `string` or `number`
@@ -59,45 +54,45 @@ await storage.set(key, value);
 
 ### has
 ```javascript
-let result = storage.has(key);
+let result = StorageDB.has(key);
 ```
 - result
     - `boolean`
 
 ### get
 ```javascript
-let value = storage.get(key);
+let value = StorageDB.get(key);
 ```
 
 ### delete
 ```javascript
-await storage.delete(key);
+await StorageDB.delete(key);
 ```
 
 ### entries
 ```javascript
-let entries = storage.entires();
+let entries = StorageDB.entires();
 ```
 - entries
     - `array` of **{ key, value }**
 
 ### keys
 ```javascript
-let keys = storage.keys();
+let keys = StorageDB.keys();
 ```
 - keys
     - `array` of **key**
 
 ### values
 ```javascript
-let values = storage.values();
+let values = StorageDB.values();
 ```
 - values
     - `array` of **value**
 
 ### forEach
 ```javascript
-storage.forEach(
+StorageDB.forEach(
     callback: function
 );
 ```
@@ -107,27 +102,22 @@ storage.forEach(
 
 ### clear
 ```javascript
-await storage.clear();
+await StorageDB.clear();
 ```
 
-### destroy
-```javascript
-await storage.destroy();
-```
 
 ## Code Sample
 ```javascript
-let db = new StorageDB('test');
-await db.open();
-console.log(await db.set('aaa', 'bbb')); // { key: 'aaa', value: 'bbb' };
-console.log(await db.set('ccc', 'ddd')); // { key: 'ccc', value: 'ddd' };
-console.log(db.has('bbb')); // false;
-console.log(db.keys()); // ['aaa', 'ccc'];
-console.log(await db.set('aaa', 'eee')); // { key: 'aaa', value: 'eee' };
-console.log(db.entries()); // [ { key: 'aaa', value: 'eee' }, { key: 'ccc', value: 'ddd' } ];
-console.log(await db.delete('aaa')); // true;
-console.log(db.values()); // ['ddd'];
-db.forEach(console.log); // { key: 'ccc', value: 'ddd'}
-console.log(await db.destroy()); // undefined;
+await StorageDB.open();
+console.log(await StorageDB.set('aaa', 'bbb')); // { key: 'aaa', value: 'bbb' };
+console.log(await StorageDB.set('ccc', 'ddd')); // { key: 'ccc', value: 'ddd' };
+console.log(StorageDB.has('bbb')); // false;
+console.log(StorageDB.keys()); // ['aaa', 'ccc'];
+console.log(await StorageDB.set('aaa', 'eee')); // { key: 'aaa', value: 'eee' };
+console.log(StorageDB.entries()); // [ { key: 'aaa', value: 'eee' }, { key: 'ccc', value: 'ddd' } ];
+console.log(await StorageDB.delete('aaa')); // true;
+console.log(StorageDB.values()); // ['ddd'];
+StorageDB.forEach(console.log); // { key: 'ccc', value: 'ddd'}
+console.log(await StorageDB.destroy()); // undefined;
 console.log(await indexedDB.databases()); // [];
 ```
