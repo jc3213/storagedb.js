@@ -30,8 +30,6 @@
 - [forEach](#foreach)
 - [clear](#clear)
     - Async: Promise
-- [destroy](#destroy)
-    - Async: Promise
 
 ### open
 ```javascript
